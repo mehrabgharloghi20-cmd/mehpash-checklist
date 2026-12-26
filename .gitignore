@@ -1,0 +1,9 @@
+# Original uploaded photos / brand assets (kept locally, not published)
+inputs/
+fonts/
+
+# Intermediate PNG masters; ready-to-post JPGs and previews are tracked
+outputs/slide_*.png
+outputs/story_*.png
+__pycache__/
+*.pyc
