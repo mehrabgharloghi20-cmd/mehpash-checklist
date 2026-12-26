@@ -49,15 +49,28 @@ def callout(canvas, target, box, title, sub, accent=B.ORANGE):
     B.draw_rich_line(d, sub, box[2] - 18, box[1] + 47, 18,
                      align='right', max_width=bw - 36, base_weight='medium')
 
-def news_header(canvas, tag, headline):
+def news_header(canvas, tag, date, headline):
     B.frosted_panel(canvas, (52, 218, 1028, 344), tint=(10, 28, 18, 132), blur=10, radius=22)
     d = ImageDraw.Draw(canvas)
-    # small editorial tag on the right
+    # editorial tag + date chip side by side at the top-right
     tf = B.font('bold', 19)
     ts = B.shape(tag)
     tw = tf.getlength(ts)
-    B.round_rect(d, (1028 - 24 - tw - 28, 232, 1004, 266), 14, B.GREEN)
-    d.text((1004 - tw - 14, 237), ts, font=tf, fill=B.WHITE)
+    tag_right = 1004
+    tag_left = tag_right - tw - 28
+    B.round_rect(d, (int(tag_left), 232, int(tag_right), 266), 14, B.GREEN)
+    d.text((tag_right - tw - 14, 237), ts, font=tf, fill=B.WHITE)
+
+    df = B.font('bold', 18)
+    ds = B.shape(date)
+    dw = df.getlength(ds)
+    date_right = tag_left - 10
+    date_left = date_right - dw - 26
+    B.frosted_panel(canvas, (int(date_left), 232, int(date_right), 266),
+                    tint=(255, 255, 255, 26), blur=4, radius=14)
+    d = ImageDraw.Draw(canvas)
+    d.text((date_right - dw - 13, 237), ds, font=df, fill=B.WHITE)
+
     B.draw_rich_line(d, headline, 1028 - 24, 278, 41,
                      align='right', max_width=940, base_weight='extrabold')
 
@@ -80,7 +93,7 @@ def story_1():
     # Close-up: alfalfa + drying volunteer wheat. News-style, minimal text.
     c = B.base_canvas('IMG_20260317_175738.jpg', focus=(0.5, 0.5),
                       enhance=(1.05, 1.04, 0.96))
-    news_header(c, 'گزارش میدانی', 'تأثیر و نتیجهٔ عملکرد سمپاشی با پهپاد')
+    news_header(c, 'گزارش میدانی', 'دی ماه ۱۴۰۵', 'تأثیر و نتیجهٔ عملکرد سمپاشی با پهپاد')
 
     # Mark drying / yellowed wheat weeds
     callout(c, (430, 705), (560, 560, 1016, 666),
@@ -102,7 +115,7 @@ def story_2():
     # Wide field: drone visible near horizon; technical callouts on photo zones.
     c = B.base_canvas('IMG_20260317_180239.jpg', focus=(0.5, 0.5),
                       enhance=(1.05, 1.04, 0.96))
-    news_header(c, 'گزارش فنی', 'اجرای یکنواخت محلول‌پاشی با پهپاد در یونجه')
+    news_header(c, 'گزارش فنی', 'دی ماه ۱۴۰۵', 'اجرای یکنواخت محلول‌پاشی با پهپاد در یونجه')
 
     # Drone + flight path
     callout(c, (410, 452), (470, 478, 1016, 586),
