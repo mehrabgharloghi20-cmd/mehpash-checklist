@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""Two 1080x1920 (9:16) Instagram Stories for MEHPASH30:
-alfalfa weed control (volunteer wheat) by drone spraying.
+"""Two photo-first, annotated 1080x1920 Instagram Stories for MEHPASH30.
+
+Story 1: news-style field report with pointer callouts marking the drying
+         volunteer-wheat weeds and the healthy alfalfa in the close-up.
+Story 2: technical annotations anchored to the drone, the uniformly yellowed
+         weed zone and the healthy green alfalfa in the wide field shot.
 """
 import os
 import sys
@@ -10,27 +14,61 @@ from PIL import Image, ImageDraw
 
 B.W, B.H = 1080, 1920
 W, H = B.W, B.H
-OUT = B.OUT
-READY = B.READY
-B.font = B.font
+OUT, READY = B.OUT, B.READY
 
-def story_base(filename, focus=(0.5, 0.5), enhance=(1.08, 1.06, 0.94)):
-    return B.base_canvas(filename, focus, enhance)
+def edge_point(box, target):
+    """Point on the box border closest to the target (for a clean leader line)."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    tx, ty = target
+    dx, dy = tx - cx, ty - cy
+    if dx == 0 and dy == 0:
+        return cx, cy
+    # intersect ray from center toward target with box border
+    scale = min(
+        abs((x1 - cx) / dx) if dx else 1e9,
+        abs((x0 - cx) / dx) if dx else 1e9,
+        abs((y1 - cy) / dy) if dy else 1e9,
+        abs((y0 - cy) / dy) if dy else 1e9,
+    )
+    return cx + dx * scale, cy + dy * scale
 
-def story_footer(canvas, note):
+def callout(canvas, target, box, title, sub, accent=B.ORANGE):
+    """Leader line + dot marker + frosted glass label anchored to a photo detail."""
     d = ImageDraw.Draw(canvas)
-    f = B.font('medium', 22)
-    txt = B.shape(note)
-    tw = f.getlength(txt)
-    pw = min(W - 96, tw + 56)
-    px = (W - pw) / 2
-    B.round_rect(d, (px, 1628, px + pw, 1684), 28, (10, 28, 18, 110),
-                 outline=(255, 255, 255, 62), width=1)
-    d.text(((W - tw) / 2, 1643), txt, font=f, fill=(236, 244, 238, 235))
-    tag = 'مهپاش۳۰  ·  سمپاشی هوایی دقیق'
-    tf = B.font('semibold', 20)
-    d.text(((W - tf.getlength(B.shape(tag))) / 2, H - 64), B.shape(tag),
-           font=tf, fill=(255, 255, 255, 220))
+    ex, ey = edge_point(box, target)
+    d.line([(ex, ey), target], fill=accent + (235,), width=3)
+    tx, ty = target
+    d.ellipse((tx - 15, ty - 15, tx + 15, ty + 15), outline=accent + (240,), width=3)
+    d.ellipse((tx - 5, ty - 5, tx + 5, ty + 5), fill=accent + (255,))
+    B.frosted_panel(canvas, box, tint=(10, 28, 18, 152), blur=7, radius=18)
+    d = ImageDraw.Draw(canvas)
+    bw = box[2] - box[0]
+    B.draw_rich_line(d, title, box[2] - 18, box[1] + 9, 24,
+                     align='right', max_width=bw - 36, base_weight='bold')
+    B.draw_rich_line(d, sub, box[2] - 18, box[1] + 47, 18,
+                     align='right', max_width=bw - 36, base_weight='medium')
+
+def news_header(canvas, tag, headline):
+    B.frosted_panel(canvas, (52, 218, 1028, 344), tint=(10, 28, 18, 132), blur=10, radius=22)
+    d = ImageDraw.Draw(canvas)
+    # small editorial tag on the right
+    tf = B.font('bold', 19)
+    ts = B.shape(tag)
+    tw = tf.getlength(ts)
+    B.round_rect(d, (1028 - 24 - tw - 28, 232, 1004, 266), 14, B.GREEN)
+    d.text((1004 - tw - 14, 237), ts, font=tf, fill=B.WHITE)
+    B.draw_rich_line(d, headline, 1028 - 24, 278, 41,
+                     align='right', max_width=940, base_weight='extrabold')
+
+def bottom_note(canvas, text):
+    d = ImageDraw.Draw(canvas)
+    f = B.font('medium', 20)
+    s = B.shape(text)
+    sw = f.getlength(s)
+    B.round_rect(d, ((W - sw) / 2 - 24, 1802, (W + sw) / 2 + 24, 1852), 24,
+                 (10, 28, 18, 118), outline=(255, 255, 255, 60), width=1)
+    d.text(((W - sw) / 2, 1812), s, font=f, fill=(238, 245, 239, 235))
 
 def save(canvas, n):
     rgb = canvas.convert('RGB')
@@ -39,43 +77,49 @@ def save(canvas, n):
              quality=95, subsampling=0, optimize=True)
 
 def story_1():
-    # Close-up: alfalfa with uniformly yellowed, dead volunteer wheat weeds
-    c = story_base('IMG_20260317_175738.jpg', focus=(0.5, 0.5),
-                   enhance=(1.06, 1.04, 0.94))
-    B.frosted_panel(c, (64, 300, 1016, 1020))
-    d = ImageDraw.Draw(c)
-    B.draw_eyebrow(d, 'بررسی میدانی · علف‌کشی مزرعهٔ یونجه', y=330)
-    B.draw_rich_line(d, 'تأثیر و نتیجهٔ {علف‌کشی|green|black}',
-                     W / 2, 392, 64, align='center', max_width=880)
-    B.draw_rich_line(d, 'در مزرعهٔ یونجه {با پهپاد|orange|black}',
-                     W / 2, 482, 60, align='center', max_width=880)
-    B.draw_divider(d, 582)
-    B.draw_bullets(d, [
-        'گندم‌های {خودرو (هرز)|orange|black} یکدست زرد و خشک شدند',
-        '{پوشش سبز یونجه|green|black} حفظ شد و آسیب سطحی دیده نشد',
-        'نبود لکه‌های سوختگی و جاافتادگی در سطح پاشش',
-    ], start_y=620, size=28, gap=18, line_gap=6)
-    story_footer(c, 'پاشش یکنواخت: فاصلهٔ ثابت نازل‌ها، دبی تنظیم‌شده، ارتفاع کنترل‌شده')
+    # Close-up: alfalfa + drying volunteer wheat. News-style, minimal text.
+    c = B.base_canvas('IMG_20260317_175738.jpg', focus=(0.5, 0.5),
+                      enhance=(1.05, 1.04, 0.96))
+    news_header(c, 'گزارش میدانی', 'تأثیر و نتیجهٔ عملکرد سمپاشی با پهپاد')
+
+    # Mark drying / yellowed wheat weeds
+    callout(c, (430, 705), (560, 560, 1016, 666),
+            '{گندم خودرو|orange|black} در حال خشک شدن',
+            'زردی تدریجی علف هرز پس از پاشش', B.ORANGE)
+    callout(c, (650, 1295), (64, 1170, 508, 1276),
+            '{علف هرز|orange|black} یکدست زرد و خشک‌شده',
+            'پوشش یکنواخت محلول روی گندم‌های هرز', B.ORANGE)
+
+    # Mark healthy alfalfa
+    callout(c, (220, 1580), (330, 1580, 800, 1686),
+            '{یونجه|green|black} سالم و سبز',
+            'بدون آسیب سطحی یا سوختگی برگ', B.GREEN_BRIGHT)
+
+    bottom_note(c, 'مزرعهٔ یونجه · کنترل گندم خودرو با پهپاد')
     save(c, 1)
 
 def story_2():
-    # Wide field shot: drone clearly visible above the panel near the horizon
-    c = story_base('IMG_20260317_180239.jpg', focus=(0.5, 0.5),
-                   enhance=(1.06, 1.04, 0.94))
-    B.frosted_panel(c, (64, 620, 1016, 1310))
-    d = ImageDraw.Draw(c)
-    B.draw_eyebrow(d, 'عملیات میدانی · پهپاد محلول‌پاش', y=650)
-    B.draw_rich_line(d, 'اجرای {یکنواخت|green|black} علف‌کشی',
-                     W / 2, 712, 64, align='center', max_width=880)
-    B.draw_rich_line(d, 'با پهپاد در مزرعهٔ {یونجه|orange|black}',
-                     W / 2, 802, 60, align='center', max_width=880)
-    B.draw_divider(d, 902)
-    B.draw_bullets(d, [
-        'مسیر پرواز {ازپیش‌تعیین‌شده|green|black} با GPS؛ بدون همپوشانی یا جاافتادگی',
-        'تنظیم ارتفاع و دبی پاشش متناسب با شرایط مزرعه',
-        '{بدون تماس دستگاه با گیاه|orange|black}: جلوگیری از لهیدگی و فشردگی خاک',
-    ], start_y=940, size=28, gap=18, line_gap=6)
-    story_footer(c, 'دقت مسیر و تکرارپذیری پوشش، مبنای عملکرد پهپاد در محلول‌پاشی است')
+    # Wide field: drone visible near horizon; technical callouts on photo zones.
+    c = B.base_canvas('IMG_20260317_180239.jpg', focus=(0.5, 0.5),
+                      enhance=(1.05, 1.04, 0.96))
+    news_header(c, 'گزارش فنی', 'اجرای یکنواخت محلول‌پاشی با پهپاد در یونجه')
+
+    # Drone + flight path
+    callout(c, (410, 452), (470, 478, 1016, 586),
+            '{پهپاد محلول‌پاش|green|black} در مسیر پرواز',
+            'مسیر ازپیش‌تعیین‌شده با GPS و ارتفاع کنترل‌شده', B.GREEN_BRIGHT)
+
+    # Uniformly yellowed weed band
+    callout(c, (860, 790), (64, 640, 520, 748),
+            '{زردی یکدست|orange|black} علف‌های هرز',
+            'دبی تنظیم‌شده، بدون جاافتادگی یا دوباره‌پاشی', B.ORANGE)
+
+    # Healthy green alfalfa in foreground
+    callout(c, (260, 1420), (400, 1320, 1016, 1428),
+            '{پوشش سبز یونجه|green|black} حفظ شد',
+            'بدون تماس دستگاه با گیاه؛ بدون لهیدگی و فشردگی خاک', B.GREEN_BRIGHT)
+
+    bottom_note(c, 'دقت مسیر و تکرارپذیری پوشش، مبنای عملکرد پهپاد است')
     save(c, 2)
 
 def make_preview():
@@ -91,4 +135,4 @@ def make_preview():
 
 if __name__ == '__main__':
     story_1(); story_2(); make_preview()
-    print('Done: 2 stories (1080x1920) + preview in', OUT)
+    print('Done: 2 annotated stories (1080x1920) + preview in', OUT)
